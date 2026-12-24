@@ -125,6 +125,7 @@ select
   end as status
 from public.devices d;
 grant select on public.device_status to authenticated;
+grant select on public.device_status to service_role;
 
 -- ------------------------------------------------ deletion functions (called from the app)
 -- Delete uploaded activity data for one device, or for all of the caller's devices.

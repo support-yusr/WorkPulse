@@ -1,6 +1,10 @@
 package app.workpulse.ui.onboarding
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +51,9 @@ fun OnboardingScreen(c: AppContainer) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(0) }
+    // So the daily "monitoring is on" notice can show (the main ongoing disclosure once Settings is minimal).
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    fun askNotif() { if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
     // Turning monitoring "on" just means the app is ready to record; it records only while Usage Access is granted.
     fun finish() = scope.launch {
@@ -86,7 +93,7 @@ fun OnboardingScreen(c: AppContainer) {
                 runCatching { context.startActivity(AndroidDeviceAccess.usageAccessSettings(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     .onFailure { context.startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }, modifier = Modifier.fillMaxWidth()) { Text("Open Usage Access settings") }
-            Button(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+            Button(onClick = { askNotif(); finish() }, modifier = Modifier.fillMaxWidth()) { Text("Done") }
             OutlinedButton(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) { Text("Set up later") }
             Text("You can allow it later from Settings. Until then the monitor records nothing; jobs still work.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

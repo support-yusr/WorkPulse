@@ -104,7 +104,7 @@ fun WorkPulseRoot(
             composable("activity") { ActivityScreen(container) }
             composable("jobs") { JobsScreen(container, onJob = { nav.navigate("job/$it") }, onImport = { nav.navigate("import") }) }
             composable("saved") { SavedScreen(container, onJob = { nav.navigate("job/$it") }) }
-            composable("settings") { SettingsScreen(container, onOpenActivity = { nav.navigate("activity") }) }
+            composable("settings") { SettingsScreen(container) }
             composable("job/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                 JobDetailScreen(container, e.arguments!!.getString("id")!!, onBack = { nav.popBackStack() })
             }

@@ -31,8 +31,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,14 +55,13 @@ import app.workpulse.jobs.Countries
 import app.workpulse.monitor.AndroidDeviceAccess
 import app.workpulse.ui.SettingsViewModel
 import app.workpulse.ui.components.SectionCard
-import app.workpulse.ui.components.StatusPill
 import app.workpulse.ui.theme.LocalStatus
 
 private enum class Confirm { LOCAL, REMOTE, ACCOUNT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(c: AppContainer, onOpenActivity: () -> Unit = {}) {
+fun SettingsScreen(c: AppContainer) {
     val vm: SettingsViewModel = viewModel { SettingsViewModel(c) }
     val settings by vm.settings.collectAsStateWithLifecycle()
     val session by vm.session.collectAsStateWithLifecycle()
@@ -76,7 +73,6 @@ fun SettingsScreen(c: AppContainer, onOpenActivity: () -> Unit = {}) {
     val context = LocalContext.current
     val sc = LocalStatus.current
     val snackbar = remember { SnackbarHostState() }
-    var showTime by remember { mutableStateOf(false) }
     var showAuth by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var notifGranted by remember { mutableStateOf(Notifications.canPost(context)) }
@@ -93,47 +89,16 @@ fun SettingsScreen(c: AppContainer, onOpenActivity: () -> Unit = {}) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 
             SectionCard(title = "Activity monitor") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Activity monitoring", style = MaterialTheme.typography.titleSmall)
-                        Text(if (permission) "On - running in the background. Usage and app changes are being recorded."
-                             else "Paused - allow Usage Access below to start recording. Nothing is recorded until you do.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    StatusPill(if (permission) "On" else "Paused", if (permission) sc.ok else sc.warn)
-                }
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Usage Access", style = MaterialTheme.typography.titleSmall)
-                        Text("The single control for monitoring: granting it starts recording, revoking it stops. Managed in Android settings.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    StatusPill(if (permission) "Allowed" else "Not allowed", if (permission) sc.ok else sc.warn)
-                }
-                TextButton({
-                    runCatching { context.startActivity(AndroidDeviceAccess.usageAccessSettings(context)) }
-                        .onFailure { context.startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
-                }) { Text(if (permission) "Review in Android settings" else "Open Android settings") }
-                TextButton(onOpenActivity) { Text("See what's recorded on this phone") }
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Daily report time", style = MaterialTheme.typography.titleSmall)
-                        Text("Android may run it a few minutes late to save battery.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    TextButton({ showTime = true }) { Text("%02d:%02d".format(s.reportHour, s.reportMinute)) }
-                }
-                if (Build.VERSION.SDK_INT >= 33) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Report notification", style = MaterialTheme.typography.titleSmall)
-                            Text("A daily notice that the report is ready and monitoring is on.",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (notifGranted) StatusPill("Allowed", sc.ok)
-                        else TextButton({ notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Allow") }
+                Text("This app records app usage on this phone.", style = MaterialTheme.typography.bodyMedium)
+                Text("Recording runs only while Usage Access is allowed. You can review or turn it off in Android settings at any time.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton({
+                        runCatching { context.startActivity(AndroidDeviceAccess.usageAccessSettings(context)) }
+                            .onFailure { context.startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                    }) { Text(if (permission) "Manage in Android settings" else "Turn on in Android settings") }
+                    if (Build.VERSION.SDK_INT >= 33 && !notifGranted) {
+                        TextButton({ notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Allow reminder") }
                     }
                 }
             }
@@ -210,15 +175,6 @@ fun SettingsScreen(c: AppContainer, onOpenActivity: () -> Unit = {}) {
         }
     }
 
-    if (showTime) {
-        val state = rememberTimePickerState(s.reportHour, s.reportMinute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { showTime = false },
-            confirmButton = { TextButton({ showTime = false; vm.setReportTime(state.hour, state.minute) }) { Text("Save") } },
-            dismissButton = { TextButton({ showTime = false }) { Text("Cancel") } },
-            text = { TimePicker(state) },
-        )
-    }
     if (showAuth) AuthDialog(onDismiss = { showAuth = false }) { email, pw, create -> vm.signIn(email, pw, create) { showAuth = false } }
     confirm?.let { which ->
         AlertDialog(

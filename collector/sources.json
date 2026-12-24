@@ -1,0 +1,36 @@
+{
+  "defaults": {
+    "countries": ["QA", "SA", "BH"],
+    "include_remote": false
+  },
+  "sources": [
+    {"slug": "html-hbku", "name": "Hamad Bin Khalifa University (incl. QEERI)", "kind": "html",
+     "expire_on_absence": true,
+     "config": {"url": "https://www.hbku.edu.qa/en/careers", "company": "Hamad Bin Khalifa University",
+                "location": "Doha, Qatar", "industry": "Higher education & research", "label": "HBKU careers",
+                "item_pattern": "<h2 class=\"h5[^\"]*\">(?P<title>[^<]+)</h2>.*?Closing Date:\\s*<span[^>]*>\\s*(?P<deadline>[^<]+?)\\s*</span>.*?href=\"(?P<url>/en/careers/[a-z0-9-]+)\""}},
+    {"slug": "smartrecruiters-sgs", "name": "SGS", "kind": "smartrecruiters", "expire_on_absence": true,
+     "config": {"company_id": "SGS", "countries": ["qa", "sa", "bh"], "industry": "Testing, inspection & certification"}},
+    {"slug": "smartrecruiters-deliveryhero", "name": "Delivery Hero (talabat, HungerStation)", "kind": "smartrecruiters",
+     "expire_on_absence": true,
+     "config": {"company_id": "DeliveryHero", "countries": ["qa", "sa", "bh"]}},
+    {"slug": "smartrecruiters-veolia", "name": "Veolia", "kind": "smartrecruiters", "expire_on_absence": true,
+     "config": {"company_id": "Veolia", "countries": ["qa", "sa", "bh"], "industry": "Water, waste & energy services"}},
+    {"slug": "greenhouse-tamara", "name": "Tamara", "kind": "greenhouse", "expire_on_absence": true,
+     "config": {"board": "tamara", "company": "Tamara", "industry": "Fintech"}},
+
+    {"slug": "example-rss", "name": "Example RSS feed (disabled template)", "kind": "rss", "enabled": false,
+     "config": {"url": "https://example.com/jobs.rss", "label": "Example", "company": "Example Co",
+                "title_pattern": "^(?P<title>.+?) at (?P<company>.+?)(?: \\((?P<location>[^)]+)\\))?$"}},
+    {"slug": "example-jsonld", "name": "Example career page with schema.org JobPosting (disabled template)",
+     "kind": "jsonld", "enabled": false,
+     "config": {"urls": ["https://example.com/careers"], "follow_links_matching": "/careers/[a-z0-9-]+$",
+                "max_pages": 30, "label": "Example careers"}}
+  ],
+  "_notes": [
+    "Only sources that publish jobs for automated use, or pages whose robots.txt allows it, belong here.",
+    "Not used on purpose: LinkedIn and Indeed (terms forbid automated collection; Indeed also blocks it),",
+    "QatarEnergy LNG's RSS feed (its robots.txt disallows /services/). Add those through manual URL import",
+    "in the app, or through the daily Claude scheduled task's job feed."
+  ]
+}

@@ -1,0 +1,37 @@
+# Secrets - never commit
+collector/.env
+*.env
+local.properties
+keystore.properties
+*.jks
+*.keystore
+!debug.keystore.placeholder
+
+# Build output
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.idx
+release/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+collector/run-output.json
+
+# Local job feed files (personal job search data)
+job-feed/
+tools/e2e-test-users.txt
+secrets/
+dist/
+demo/*.apk

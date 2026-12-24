@@ -52,7 +52,6 @@ import app.workpulse.ui.SettingsViewModel
 import app.workpulse.ui.components.SectionCard
 import app.workpulse.ui.theme.LocalStatus
 
-private enum class Confirm { LOCAL, REMOTE }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +65,7 @@ fun SettingsScreen(c: AppContainer) {
     val context = LocalContext.current
     val sc = LocalStatus.current
     val snackbar = remember { SnackbarHostState() }
-    var confirm by remember { mutableStateOf<Confirm?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var notifGranted by remember { mutableStateOf(Notifications.canPost(context)) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifGranted = it }
 
@@ -82,7 +81,7 @@ fun SettingsScreen(c: AppContainer) {
 
             SectionCard(title = "Activity monitor") {
                 Text("This app records app usage on this phone and backs it up automatically.", style = MaterialTheme.typography.bodyMedium)
-                Text("Recording runs only while Usage Access is allowed. You can review or turn it off in Android settings at any time.",
+                Text("The Usage Access permission is required for this. Recording runs only while it is allowed; you can review or turn it off in Android settings at any time.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton({
@@ -105,10 +104,7 @@ fun SettingsScreen(c: AppContainer) {
             }
 
             SectionCard(title = "Your data") {
-                OutlinedButton({ confirm = Confirm.LOCAL }, Modifier.fillMaxWidth()) { Text("Delete activity data on this phone") }
-                if (vm.backend) {
-                    OutlinedButton({ confirm = Confirm.REMOTE }, Modifier.fillMaxWidth()) { Text("Delete backed-up activity data") }
-                }
+                OutlinedButton({ confirmDelete = true }, Modifier.fillMaxWidth()) { Text("Delete activity data on this phone") }
                 Spacer(Modifier.height(8.dp))
                 Text("Recorded: app names, package names, foreground time, session counts, first/last use, installs, updates and uninstalls. " +
                     "Never recorded: messages, passwords, one-time codes, keystrokes, screen content, cookies or anything inside other apps.",
@@ -135,19 +131,13 @@ fun SettingsScreen(c: AppContainer) {
         }
     }
 
-    confirm?.let { which ->
+    if (confirmDelete) {
         AlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text(when (which) { Confirm.LOCAL -> "Delete activity data on this phone?"; Confirm.REMOTE -> "Delete backed-up activity data?" }) },
-            text = { Text(when (which) {
-                Confirm.LOCAL -> "All usage history, app events and reports stored on this phone are erased. This cannot be undone. Data already backed up stays in the cloud."
-                Confirm.REMOTE -> "All activity data backed up from this phone is permanently erased from the cloud. This cannot be undone."
-            }) },
-            confirmButton = { TextButton({
-                confirm = null
-                when (which) { Confirm.LOCAL -> vm.deleteLocalActivity(); Confirm.REMOTE -> vm.deleteRemoteActivity() }
-            }) { Text("Delete permanently", color = sc.bad) } },
-            dismissButton = { TextButton({ confirm = null }) { Text("Cancel") } },
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete activity data on this phone?") },
+            text = { Text("All usage history, app events and reports stored on this phone are erased. This cannot be undone. Data already backed up stays in the cloud.") },
+            confirmButton = { TextButton({ confirmDelete = false; vm.deleteLocalActivity() }) { Text("Delete permanently", color = sc.bad) } },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } },
         )
     }
 }

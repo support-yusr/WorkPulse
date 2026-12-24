@@ -24,6 +24,7 @@ class CollectWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             c.activity.recomputeDay(today.minusDays(1))
         }
         c.activity.reconcilePackages()
+        c.scheduler.syncNow() // upload what was just collected (auto-sync, no user action)
         return Result.success()
     }
 
@@ -36,6 +37,7 @@ class ReconcileWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
         val pkg = inputData.getString(KEY_PACKAGE)
         if (pkg != null && inputData.getBoolean(KEY_REMOVED, false)) c.activity.onPackageRemoved(pkg)
         c.activity.reconcilePackages(broadcastPackage = pkg)
+        c.scheduler.syncNow() // upload new install/update/uninstall events right away
         return Result.success()
     }
 
@@ -66,9 +68,9 @@ class DailyReportWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
                 }
             }
             Notifications.show(applicationContext, Notifications.CHANNEL_REPORTS, 1001,
-                "Activity report for ${Format.day(target)}",
-                "${Format.duration(report.totalForegroundMs)} across ${report.appCount} apps. Monitoring is on - tap to review or turn off.",
-                "activity")
+                "WorkPulse monitoring is on",
+                "Today's activity summary was saved. Manage or turn off monitoring in Android's Usage Access settings.",
+                "jobs")
             c.scheduler.syncNow()
             return Result.success()
         } finally {

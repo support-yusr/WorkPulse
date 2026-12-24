@@ -41,6 +41,22 @@ class AuthRepository(
         }
     }
 
+    /** Sign in with no account: each install gets its own anonymous identity so its activity can upload
+     *  and stay private under RLS, without any signup. */
+    suspend fun signInAnonymously(): AuthResult {
+        val api = supabase ?: return AuthResult.Failed("No backend configured in this build.")
+        return try {
+            val res = api.auth.signInAnonymous(JsonObject(emptyMap()))
+            if (res.isSuccessful) {
+                settings.saveSession(api.sessionFrom(res.body()!!))
+                registerDevice()
+                AuthResult.Ok
+            } else AuthResult.Failed("Anonymous sign-in failed (HTTP ${res.code()}).")
+        } catch (e: IOException) {
+            AuthResult.Failed("No connection to the server.")
+        }
+    }
+
     suspend fun signUp(email: String, password: String): AuthResult {
         val api = supabase ?: return AuthResult.Failed("No backend configured in this build.")
         if (password.length < 8) return AuthResult.Failed("Use at least 8 characters.")

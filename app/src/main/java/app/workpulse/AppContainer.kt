@@ -48,9 +48,10 @@ class AppContainer(context: Context) {
             // Starter job list bundled in the APK, so the Jobs tab is never empty on first open.
             runCatching { appContext.assets.open("seed-jobs.json").bufferedReader().use { it.readText() } }
                 .getOrNull()?.let { jobs.seedIfEmpty(it) }
-            // Local demo: sign in to the fake backend by itself so activity reaches the backend viewer.
-            if (AppConfig.demoAutoSignIn && auth.configured && settings.currentSession() == null) {
-                runCatching { auth.signIn(AppConfig.demoEmail, AppConfig.demoPassword) }
+            // No signup: each install gets an anonymous session so activity uploads automatically and stays
+            // private under RLS. Nothing the user has to do.
+            if (auth.configured && settings.currentSession() == null) {
+                runCatching { auth.signInAnonymously() }
             }
             scheduler.apply(settings.current(), AppConfig.backendConfigured, AppConfig.updatesConfigured)
             scheduler.refreshJobsNow() // pull the latest shared jobs (no account needed)

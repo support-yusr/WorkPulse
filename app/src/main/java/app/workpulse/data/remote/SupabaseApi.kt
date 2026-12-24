@@ -25,6 +25,11 @@ interface AuthApi {
     @POST("signup")
     suspend fun signUp(@Body body: Credentials): Response<JsonObject>
 
+    /** Anonymous sign-in: an empty body creates a session with no email/password (requires anonymous
+     *  sign-ins enabled on the project). Returns a full session like a confirmed sign-in. */
+    @POST("signup")
+    suspend fun signInAnonymous(@Body body: JsonObject): Response<TokenResponse>
+
     @POST("logout")
     suspend fun signOut(@Header("Authorization") bearer: String): Response<Unit>
 }

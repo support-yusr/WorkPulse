@@ -26,7 +26,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.workpulse.AppContainer
-import app.workpulse.ui.activity.ActivityScreen
 import app.workpulse.ui.jobs.ImportScreen
 import app.workpulse.ui.jobs.JobDetailScreen
 import app.workpulse.ui.jobs.JobsScreen
@@ -43,7 +42,7 @@ private val tabs = listOf(
 )
 
 // Routes reachable from a notification or deep link but not shown as tabs.
-private val deepRoutes = setOf("jobs", "saved", "settings", "activity")
+private val deepRoutes = setOf("jobs", "saved", "settings")
 
 @Composable
 fun WorkPulseRoot(
@@ -101,7 +100,6 @@ fun WorkPulseRoot(
         },
     ) { padding ->
         NavHost(nav, startDestination = "jobs", modifier = Modifier.padding(padding)) {
-            composable("activity") { ActivityScreen(container) }
             composable("jobs") { JobsScreen(container, onJob = { nav.navigate("job/$it") }, onImport = { nav.navigate("import") }) }
             composable("saved") { SavedScreen(container, onJob = { nav.navigate("job/$it") }) }
             composable("settings") { SettingsScreen(container) }

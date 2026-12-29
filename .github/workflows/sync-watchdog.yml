@@ -1,0 +1,43 @@
+name: Sync watchdog
+
+# Alerts when the WorkPulse phone stops reporting: either it has not synced for a few hours
+# (offline / app killed / background work blocked by the OS) or it syncs but Usage Access was
+# turned off so no readings arrive. A failed run emails the repository owner via GitHub.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"      # every 30 minutes
+  workflow_dispatch:            # manual "Run workflow" button
+    inputs:
+      sync_stale_hours:
+        description: "Alert if no sync for this many hours"
+        required: false
+        default: "3"
+      reading_stale_hours:
+        description: "Alert if synced but no reading for this many hours"
+        required: false
+        default: "14"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check phone reporting health
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SYNC_STALE_HOURS: ${{ github.event.inputs.sync_stale_hours || '3' }}
+          READING_STALE_HOURS: ${{ github.event.inputs.reading_stale_hours || '14' }}
+        run: python tools/sync_watchdog.py

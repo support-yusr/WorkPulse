@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -40,7 +41,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.workpulse.AppContainer
+import app.workpulse.core.Power
 import app.workpulse.monitor.AndroidDeviceAccess
+import app.workpulse.sync.MonitorService
 import app.workpulse.ui.components.SectionCard
 import kotlinx.coroutines.launch
 
@@ -51,6 +54,7 @@ fun OnboardingScreen(c: AppContainer) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(0) }
+    var notGranted by remember { mutableStateOf(false) }
     // So the daily "monitoring is on" notice can show (the main ongoing disclosure once Settings is minimal).
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun askNotif() { if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
@@ -62,6 +66,7 @@ fun OnboardingScreen(c: AppContainer) {
         c.applySchedules()
         c.scheduler.collectNow()
         c.scheduler.reconcileNow(null, false)
+        MonitorService.start(context) // keep collection alive against battery saver
     }
 
     Column(
@@ -93,10 +98,29 @@ fun OnboardingScreen(c: AppContainer) {
                 runCatching { context.startActivity(AndroidDeviceAccess.usageAccessSettings(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     .onFailure { context.startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }, modifier = Modifier.fillMaxWidth()) { Text("Open Usage Access settings") }
-            Button(onClick = { askNotif(); finish() }, modifier = Modifier.fillMaxWidth()) { Text("Done") }
-            OutlinedButton(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) { Text("Set up later") }
-            Text("You can allow it later from Settings. Until then the monitor records nothing; jobs still work.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(
+                onClick = {
+                    if (AndroidDeviceAccess(context).hasUsageAccess()) { askNotif(); finish() } else { notGranted = true }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Done") }
+            if (notGranted) {
+                Text("Usage Access is still off. Open the settings above, switch on \"Permit usage access\" for WorkPulse, then tap Done.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            SectionCard(title = "Keep it recording (recommended)") {
+                Text("Phones often pause background apps to save battery, which stops recording. These two steps keep it running. You can change them any time.",
+                    style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { Power.requestBatteryExemption(context) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Allow unrestricted battery")
+                }
+                OutlinedButton(onClick = { Power.openAutoStartSettings(context) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open auto-start settings")
+                }
+                Text("On Samsung: Battery → turn off any limit for WorkPulse, and remove it from \"Sleeping apps\".",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         Spacer(Modifier.height(24.dp))
     }

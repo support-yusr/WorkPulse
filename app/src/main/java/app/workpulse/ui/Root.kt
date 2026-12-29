@@ -1,6 +1,9 @@
 package app.workpulse.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.Settings
@@ -14,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +70,20 @@ fun WorkPulseRoot(
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
 
+    // Show a banner if monitoring is on but Usage Access was turned off. Re-checked each time the app resumes.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var usageOff by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, s.monitoringEnabled) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                usageOff = s.monitoringEnabled && !app.workpulse.monitor.AndroidDeviceAccess(context).hasUsageAccess()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+
     fun go(route: String) = nav.navigate(route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
@@ -99,7 +119,33 @@ fun WorkPulseRoot(
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = "jobs", modifier = Modifier.padding(padding)) {
+      androidx.compose.foundation.layout.Column(Modifier.padding(padding)) {
+        if (usageOff) {
+            androidx.compose.material3.Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.fillMaxWidth().clickable {
+                    runCatching {
+                        context.startActivity(
+                            app.workpulse.monitor.AndroidDeviceAccess.usageAccessSettings(context)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.onFailure {
+                        context.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
+            ) {
+                Text(
+                    "Monitoring is off — Usage Access was turned off. Tap to turn it back on.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(16.dp, 12.dp),
+                )
+            }
+        }
+        NavHost(nav, startDestination = "jobs") {
             composable("jobs") { JobsScreen(container, onJob = { nav.navigate("job/$it") }, onImport = { nav.navigate("import") }) }
             composable("saved") { SavedScreen(container, onJob = { nav.navigate("job/$it") }) }
             composable("settings") { SettingsScreen(container) }
@@ -111,5 +157,6 @@ fun WorkPulseRoot(
                     onSaved = { id -> nav.popBackStack(); nav.navigate("job/$id") })
             }
         }
+      }
     }
 }

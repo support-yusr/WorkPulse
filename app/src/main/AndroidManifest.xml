@@ -14,6 +14,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- In-app updates from GitHub Releases: Android still asks the user to confirm each install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Keep collection alive against OEM battery saver, with a visible ongoing notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Let the user exempt the app from battery optimisation so the OS stops suspending it. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Package visibility: only apps with a launcher icon, not QUERY_ALL_PACKAGES. -->
     <queries>
@@ -60,6 +65,15 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".sync.MonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps user-consented on-device app-usage recording running when the OS would otherwise suspend background work. A persistent notification keeps it visible to the user, who can turn it off at any time." />
+        </service>
 
         <receiver android:name=".monitor.SystemEventsReceiver" android:exported="true">
             <intent-filter>

@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import app.workpulse.WorkPulseApp
+import kotlinx.coroutines.launch
 
 /** Manifest receiver: works even when the app isn't running. Hands everything to WorkManager. */
 class SystemEventsReceiver : BroadcastReceiver() {
@@ -14,6 +15,10 @@ class SystemEventsReceiver : BroadcastReceiver() {
                 c.applySchedules()
                 c.scheduler.collectNow()
                 c.scheduler.reconcileNow(null, false)
+                // Bring the monitor back after a reboot/update (no-op if it can't start from background here).
+                c.scope.launch {
+                    if (c.settings.current().monitoringEnabled) app.workpulse.sync.MonitorService.start(context)
+                }
             }
             Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> {
                 c.applySchedules()

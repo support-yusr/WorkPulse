@@ -5,6 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import app.workpulse.sync.MonitorService
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,6 +27,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handle(intent)
         val container = (application as WorkPulseApp).container
+        // Keep collection alive: start the foreground monitor whenever the app is opened and monitoring is on.
+        // Starting from a visible activity avoids the background foreground-service-start restriction.
+        lifecycleScope.launch {
+            if (container.settings.current().monitoringEnabled) MonitorService.start(this@MainActivity)
+        }
         setContent {
             WorkPulseTheme {
                 // Paint the theme background so light and dark mode both have correct contrast.
